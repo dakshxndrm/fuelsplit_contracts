@@ -61,12 +61,20 @@ contract UserRegistry {
     }
 
     function _generateCode(address _wallet) internal view returns (string memory) {
-        bytes32 hash = keccak256(abi.encodePacked(_wallet, block.timestamp));
-        bytes memory code = new bytes(8);
         bytes16 hexChars = "0123456789ABCDEF";
-        for (uint i = 0; i < 8; i++) {
-            code[i] = hexChars[uint8(hash[i]) % 16];
+        // Re-roll with a salt until we find an unused code, so a collision can't
+        // silently overwrite an existing user's referralCodeToAddress mapping.
+        for (uint salt = 0; salt < 20; salt++) {
+            bytes32 hash = keccak256(abi.encodePacked(_wallet, block.timestamp, salt));
+            bytes memory code = new bytes(8);
+            for (uint i = 0; i < 8; i++) {
+                code[i] = hexChars[uint8(hash[i]) % 16];
+            }
+            string memory candidate = string(code);
+            if (referralCodeToAddress[candidate] == address(0)) {
+                return candidate;
+            }
         }
-        return string(code);
+        revert("code collision, retry");
     }
 }

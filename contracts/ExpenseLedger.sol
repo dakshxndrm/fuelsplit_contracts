@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 
+interface IGroupFactory {
+    function registerMember(address member) external;
+}
+
 contract ExpenseLedger {
 
     struct Expense {
@@ -28,6 +32,7 @@ contract ExpenseLedger {
 
     string public groupName;
     address public creator;
+    address public immutable factory; // the GroupFactory that deployed this ledger
     address[] public members;
     mapping(address => bool) public isMember;
 
@@ -64,6 +69,7 @@ contract ExpenseLedger {
     constructor(string memory _name, address _creator, address[] memory _members) {
         groupName = _name;
         creator = _creator;
+        factory = msg.sender; // GroupFactory deploys the ledger, so msg.sender is the factory
 
         members.push(_creator);
         isMember[_creator] = true;
@@ -86,6 +92,14 @@ contract ExpenseLedger {
         require(_amountPaise > 0, "Amount must be positive");
         require(_splitMembers.length == _shares.length, "Members/shares mismatch");
         require(_splitMembers.length > 0, "Need at least one member");
+
+        // Payer must be part of the split, otherwise payerShare stays 0 and the
+        // other members are over-charged for the payer's own portion.
+        bool payerInSplit = false;
+        for (uint i = 0; i < _splitMembers.length; i++) {
+            if (_splitMembers[i] == msg.sender) { payerInSplit = true; break; }
+        }
+        require(payerInSplit, "Payer must be in split");
 
         uint256 totalShares = 0;
         for (uint i = 0; i < _shares.length; i++) {
@@ -167,6 +181,8 @@ contract ExpenseLedger {
         require(!isMember[_newMember], "Already a member");
         members.push(_newMember);
         isMember[_newMember] = true;
+        // Register with the factory so the new member's getUserGroups() finds this group.
+        IGroupFactory(factory).registerMember(_newMember);
         emit MemberAdded(_newMember);
     }
 
