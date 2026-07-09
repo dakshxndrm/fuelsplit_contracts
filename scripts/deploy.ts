@@ -24,11 +24,6 @@ async function main() {
   const userRegistryAddress = await userRegistry.getAddress();
   console.log("UserRegistry deployed:", userRegistryAddress);
 
-  const referralRegistry = await ethers.deployContract("ReferralRegistry");
-  await referralRegistry.waitForDeployment();
-  const referralRegistryAddress = await referralRegistry.getAddress();
-  console.log("ReferralRegistry deployed:", referralRegistryAddress);
-
   const groupFactory = await ethers.deployContract("GroupFactory");
   await groupFactory.waitForDeployment();
   const groupFactoryAddress = await groupFactory.getAddress();
@@ -39,7 +34,6 @@ async function main() {
   console.log(" FuelSplit deployment complete  (" + label + ")");
   console.log("========================================================");
   console.log("USER_REGISTRY_ADDRESS=" + userRegistryAddress);
-  console.log("REFERRAL_REGISTRY_ADDRESS=" + referralRegistryAddress);
   console.log("GROUP_FACTORY_ADDRESS=" + groupFactoryAddress);
   console.log("========================================================\n");
 }
